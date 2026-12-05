@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · WEM Periodicals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-name" href="{{ url_for('neighbors', window=window) if window != 5 else url_for('home') }}">WEM Periodicals</a>
+    <nav aria-label="Main">
+      {# Each link: (route name, label). The current page gets aria-current. #}
+      {% for route, label in [('neighbors', 'Neighbors'), ('compare', 'Compare'),
+                              ('context', 'Context'), ('axis', 'Semantic Axis'),
+                              ('about', 'About')] %}
+        <a href="{{ url_for(route, window=window) if window != 5 and route != 'about' else url_for(route) }}" {% if page == route %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

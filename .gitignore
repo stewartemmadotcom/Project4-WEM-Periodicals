@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+# Outputs of the scripts (regenerate them)
+models/
+plots/
+# The periodical texts: JSTOR and archive scans, so not for a public repo
+corpus/
+raw/
+# The paragraph index built by 06_build_index.py (rebuild it, don't commit it)
+data/
+# Results written by 08_stability_test.py (rerun it, don't commit them)
+stability/

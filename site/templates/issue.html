@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ issue_name }}{% endblock %}
+{% block content %}
+  <div>
+    <p class="lede-under"><a href="javascript:history.back()">← Back to the results</a></p>
+    <h1>{{ periodical_name }}: {{ issue_name }}</h1>
+    <p class="lede-under">The whole issue as it appears in the cleaned corpus, one paragraph per block.</p>
+  </div>
+
+  <section class="card issue-text" aria-label="Issue text">
+    {% for row in rows %}
+      <p id="p{{ row.para_num }}" class="issue-paragraph{% if row.para_num == current %} current{% endif %}">
+        <span class="para-num">{{ row.para_num }}</span>
+        {%- for text, mark in row.pieces -%}{%- if mark -%}<mark class="m{{ mark }}">{{ text }}</mark>{%- else -%}{{ text }}{%- endif -%}{%- endfor -%}
+      </p>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Context{% endblock %}
+
+{% macro marked(pieces) -%}
+  {%- for text, mark in pieces -%}{%- if mark -%}<mark class="m{{ mark }}">{{ text }}</mark>{%- else -%}{{ text }}{%- endif -%}{%- endfor -%}
+{%- endmacro %}
+
+{% macro kwic(line, near_word) -%}
+  <li class="kwic-line">
+    <span class="kwic-left">{{ marked(line.left_pieces) }}</span>
+    <a class="kwic-word" href="{{ url_for('issue', periodical=line.periodical, issue_name=line.issue, p=line.para_num, word=line.word | lower, **({'with': near_word} if near_word else {})) }}#p{{ line.para_num }}"
+       title="{{ line.issue }}, paragraph {{ line.para_num }}: read in the issue">{{ line.word }}</a>
+    <span class="kwic-right">{{ marked(line.right_pieces) }}</span>
+  </li>
+{%- endmacro %}
+
+{% block content %}
+  <div>
+    <h1>Words in context</h1>
+    <p class="lede-under">From the cleaned corpus. Words match exactly as the models saw them:
+      lowercased and split the same way as script 01.</p>
+  </div>
+
+  <section class="card search" aria-label="Search">
+    <div class="toggle" role="group" aria-label="Mode">
+      <a href="{{ url_for('context', window=window, mode='word') }}" {% if mode == 'word' %}aria-current="true"{% endif %}>One word</a>
+      <a href="{{ url_for('context', window=window, mode='pair') }}" {% if mode == 'pair' %}aria-current="true"{% endif %}>Two words: shared contexts</a>
+    </div>
+
+    {% if mode == 'word' %}
+      <form method="get" action="{{ url_for('context') }}" class="context-form">
+        <input type="hidden" name="view" value="{{ view }}">
+        <div class="search-row">
+          <div class="field grow">
+            <label for="word">Word</label>
+            <input id="word" name="word" type="text" value="{{ word_box }}" placeholder="type a word" autofocus>
+          </div>
+          <div class="field narrow">
+          <label for="window">Training window</label>
+          <select id="window" name="window">
+            {% for w in windows %}<option value="{{ w }}" {% if w == window %}selected{% endif %}>{{ w }} words</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="primary">Find</button>
+        </div>
+        <fieldset class="field">
+          <legend>Periodicals</legend>
+          <div class="choices">
+            {% for p in periodicals %}
+              <label class="choice"><input type="checkbox" name="periodical" value="{{ p.key }}"
+                {% if p.key in chosen %}checked{% endif %}> {{ p.name }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </form>
+    {% else %}
+      <form method="get" action="{{ url_for('context') }}" class="context-form">
+        <input type="hidden" name="mode" value="pair">
+        <div class="search-row">
+          <div class="field grow">
+            <label for="word">First word</label>
+            <input id="word" name="word" type="text" value="{{ word_box }}" placeholder="a word" autofocus>
+          </div>
+          <div class="field grow">
+            <label for="with">Second word</label>
+            <input id="with" name="with" type="text" value="{{ with_box }}" placeholder="e.g. one of its neighbors">
+          </div>
+          <div class="field narrow">
+            <label for="min">Minimum count</label>
+            <input id="min" name="min" type="number" min="1" max="50" value="{{ min_count }}">
+          </div>
+          <div class="field narrow">
+          <label for="window">Training window</label>
+          <select id="window" name="window">
+            {% for w in windows %}<option value="{{ w }}" {% if w == window %}selected{% endif %}>{{ w }} words</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="primary">Compare contexts</button>
+        </div>
+        <fieldset class="field">
+          <legend>Periodical</legend>
+          <div class="choices">
+            {% for p in periodicals %}
+              <label class="choice"><input type="radio" name="periodical" value="{{ p.key }}"
+                {% if p.key == periodical %}checked{% endif %}> {{ p.name }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <p class="hint-plain">Minimum count: a context word is listed only if it appears within {{ window }} words of
+          <em>each</em> word at least this many times. It changes the list, not the scores.</p>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if problem %}
+    <div class="notice" role="alert">{{ problem }}</div>
+  {% endif %}
+
+  {# ================= One word ================= #}
+  {% if mode == 'word' and found %}
+    {% set args = request.args.to_dict(flat=False) %}
+    <nav class="tabs" aria-label="Show as">
+      <a href="{{ url_for('context', **dict(args, view='paragraphs', page=1)) }}" {% if view == 'paragraphs' %}aria-current="page"{% endif %}>Paragraphs</a>
+      <a href="{{ url_for('context', **dict(args, view='lines', page=1)) }}" {% if view == 'lines' %}aria-current="page"{% endif %}>Lines</a>
+    </nav>
+
+    <div class="result-summary">
+      <strong>{{ "{:,}".format(found.total) }} {{ "paragraph" if view == 'paragraphs' else "line" }}{{ "" if found.total == 1 else "s" }}</strong>
+      <span>
+        {% for p in periodicals if p.key in chosen %} · {{ p.name }} {{ "{:,}".format(found.counts.get(p.key, 0)) }}{% endfor %}
+      </span>
+      <span class="sort-note">Sorted by periodical, then issue (file name order).
+        {% if view == 'lines' %}One line per occurrence, {{ window }} words each side, the training window selected above.{% endif %}</span>
+    </div>
+
+    {% if view == 'paragraphs' %}
+      <section class="paragraph-list" aria-label="Paragraphs">
+        {% for row in found.rows %}
+          {% set p = periodicals | selectattr("key", "equalto", row.periodical) | first %}
+          <article class="card paragraph">
+            <div class="paragraph-head">
+              <span class="badge" style="background: {{ p.color }}">{{ p.name }}</span>
+              <span class="citation">{{ row.issue }} · paragraph {{ row.para_num }}</span>
+            </div>
+            <p class="paragraph-text">{{ marked(row.pieces) }}</p>
+            <a href="{{ url_for('issue', periodical=row.periodical, issue_name=row.issue, p=row.para_num, word=word) }}#p{{ row.para_num }}">Read in the issue</a>
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="card" aria-label="Lines">
+        <ol class="kwic">
+          {% set ns = namespace(last='') %}
+          {% for line in found.rows %}
+            {% if line.periodical != ns.last %}
+              {% set p = periodicals | selectattr("key", "equalto", line.periodical) | first %}
+              <li class="kwic-heading" style="color: {{ p.color }}">{{ p.name }}</li>
+              {% set ns.last = line.periodical %}
+            {% endif %}
+            {{ kwic(line, '') }}
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+
+    {% if found.pages > 1 %}
+      <nav class="pager" aria-label="Pages of results">
+        {% if page_number > 1 %}<a href="{{ url_for('context', **dict(args, page=page_number - 1)) }}">Previous</a>{% endif %}
+        <span>Page {{ page_number }} of {{ found.pages }}</span>
+        {% if page_number < found.pages %}<a href="{{ url_for('context', **dict(args, page=page_number + 1)) }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+
+  {# ================= Two words ================= #}
+  {% if mode == 'pair' and analysis %}
+    {% set p = periodicals | selectattr("key", "equalto", periodical) | first %}
+    {% set args = request.args.to_dict() %}
+
+    <section class="columns" aria-label="Scores">
+      <div class="card result" style="border-top-color: {{ p.color }}">
+        <h2>Model similarity</h2>
+        <div class="big-number">{{ "%.3f" | format(analysis.model_similarity) }}</div>
+        <p class="meta-plain">cosine of the two word vectors in the {{ p.name }} model (what the neighbor lists show)</p>
+      </div>
+      <div class="card result" style="border-top-color: {{ p.color }}">
+        <h2>Shared-context similarity</h2>
+        <div class="big-number">{{ "%.3f" | format(analysis.similarity) }}</div>
+        <p class="meta-plain">cosine of the two words' PPMI-weighted contexts ({{ window }} words each side) in the {{ p.name }} text</p>
+      </div>
+    </section>
+
+    <div class="notice">The shared-context figures are evidence in the text for this similarity, not a readout of the
+      model's reasoning. Skip-gram word2vec is closely related to PPMI-weighted contexts (Levy &amp; Goldberg 2014),
+      but it also generalizes through chains of similar words, varies its window, and down-samples very frequent words.
+      The two scores usually agree roughly, not exactly.</div>
+
+    <section class="card" aria-label="Shared contexts">
+      <h2>Shared contexts of “{{ word }}” and “{{ with_word }}”</h2>
+      <p class="hint-plain">
+        Ranked by how much each contributes to the shared-context similarity. Weights are PPMI: how much more often the
+        context word appears near the word than its overall frequency would predict (smoothed, 0.75).
+        Listed: {{ analysis.total_listed }} shared contexts near each word at least {{ min_count }} times,
+        together {{ "%.0f" | format(analysis.listed_share) }}% of the similarity. {{ analysis.hidden }} rarer shared contexts are not listed.
+        {% if analysis.total_listed > analysis.contexts | length %}
+          <a href="{{ url_for('context', **dict(args, show='all')) }}">Show all {{ analysis.total_listed }}</a>
+        {% endif %}
+      </p>
+      {% if analysis.contexts %}
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Context word</th>
+                  <th scope="col">Weight with “{{ word }}”</th><th scope="col">Weight with “{{ with_word }}”</th>
+                  <th scope="col">Times near “{{ word }}”</th><th scope="col">Times near “{{ with_word }}”</th>
+                  <th scope="col">Share of similarity</th></tr>
+            </thead>
+            <tbody>
+              {% for c in analysis.contexts %}
+                <tr {% if c.word == near %}class="selected-row"{% endif %}>
+                  <td class="num">{{ loop.index }}</td>
+                  <td><a href="{{ url_for('context', **dict(args, near=c.word)) }}#lines">{{ c.word }}</a></td>
+                  <td class="num">{{ "%.2f" | format(c.weight_a) }}</td>
+                  <td class="num">{{ "%.2f" | format(c.weight_b) }}</td>
+                  <td class="num">{{ "{:,}".format(c.near_a) }}</td>
+                  <td class="num">{{ "{:,}".format(c.near_b) }}</td>
+                  <td class="num">{{ "%.1f" | format(c.share) }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint-plain">Click a context word to see the lines where it appears near each word.</p>
+      {% else %}
+        <p>No shared context appears near both words {{ min_count }} or more times. Try a lower minimum count.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" id="lines" aria-label="Lines side by side">
+      <div class="section-head">
+        <h2>{% if near %}Lines where “{{ near }}” is within {{ window }} words{% else %}Lines for each word{% endif %}</h2>
+        {% if near %}<a href="{{ url_for('context', **dict(args, near='')) }}#lines">Show all lines instead</a>{% endif %}
+      </div>
+      <div class="columns">
+        {% for w, result in [(word, analysis.lines_a), (with_word, analysis.lines_b)] %}
+          <div>
+            <h3 class="col-title" style="color: {{ p.color }}">“{{ w }}”</h3>
+            <p class="meta-plain">{{ "{:,}".format(result[0]) }} line{{ "" if result[0] == 1 else "s" }}{% if result[0] > lines_shown %}, first {{ lines_shown }} shown{% endif %}. Click the word to read it in the issue.</p>
+            <ol class="kwic">
+              {% for line in result[1] %}{{ kwic(line, near) }}{% endfor %}
+            </ol>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

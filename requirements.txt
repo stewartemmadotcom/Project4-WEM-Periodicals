@@ -1,0 +1,4 @@
+gensim
+scikit-learn
+matplotlib
+flask

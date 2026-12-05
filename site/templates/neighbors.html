@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Neighbors{% endblock %}
+{% block content %}
+  <div>
+    <h1>Nearest neighbors</h1>
+    <p class="lede-under">The words whose vectors are closest to a word in each periodical's model. Based on script 02.</p>
+  </div>
+
+  <section class="card search" aria-label="Search">
+    {# The two modes are links, so switching keeps the chosen periodical and number #}
+    <div class="toggle" role="group" aria-label="Search mode">
+      <a href="{{ url_for('neighbors', window=window, mode='word', periodical=periodical, n=n) }}"
+         {% if mode == 'word' %}aria-current="true"{% endif %}>One word</a>
+      <a href="{{ url_for('neighbors', window=window, mode='field', periodical=periodical, n=n) }}"
+         {% if mode == 'field' %}aria-current="true"{% endif %}>Several words (semantic field)</a>
+      <a href="{{ url_for('neighbors', window=window, mode='arith', periodical=periodical, n=n) }}"
+         {% if mode == 'arith' %}aria-current="true"{% endif %}>Add and subtract</a>
+    </div>
+
+    <form method="get" action="{{ url_for('neighbors') }}" class="search-row">
+      <input type="hidden" name="mode" value="{{ mode }}">
+
+      {% if mode == 'word' %}
+        <div class="field grow">
+          <label for="word">Word</label>
+          <input id="word" name="word" type="text" value="{{ word_box }}" placeholder="type a word" autofocus>
+        </div>
+      {% elif mode == 'arith' %}
+        <div class="field grow">
+          <label for="add">Add: words, separated by commas</label>
+          <input id="add" name="add" type="text" value="{{ add_box }}" placeholder="the word you're searching" autofocus>
+        </div>
+        <div class="field grow">
+          <label for="subtract">Subtract: words, separated by commas</label>
+          <input id="subtract" name="subtract" type="text" value="{{ subtract_box }}" placeholder="words you don't want it associated with">
+        </div>
+      {% else %}
+        <div class="field grow">
+          <label for="seeds">Words, separated by commas</label>
+          <input id="seeds" name="seeds" type="text" value="{{ seeds_box }}" placeholder="first, second, third" autofocus>
+        </div>
+      {% endif %}
+
+      <fieldset class="field">
+        <legend>Periodical</legend>
+        <div class="choices">
+          {% for p in periodicals %}
+            <label class="choice"><input type="radio" name="periodical" value="{{ p.key }}"
+              {% if periodical == p.key %}checked{% endif %}> {{ p.name }}</label>
+          {% endfor %}
+          <label class="choice"><input type="radio" name="periodical" value="all"
+            {% if periodical == 'all' %}checked{% endif %}> All three</label>
+        </div>
+      </fieldset>
+
+      <div class="field narrow">
+        <label for="n">How many</label>
+        <input id="n" name="n" type="number" min="1" max="{{ max_n }}" value="{{ n }}">
+      </div>
+
+      <div class="field narrow">
+          <label for="window">Training window</label>
+          <select id="window" name="window">
+            {% for w in windows %}<option value="{{ w }}" {% if w == window %}selected{% endif %}>{{ w }} words</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="primary">Search</button>
+    </form>
+  </section>
+
+  {% if mode == 'arith' %}
+    <p class="hint">Lists words similar to the added words <em>and</em> dissimilar to the subtracted ones
+      (gensim's standard method: the vectors are added and subtracted, and the closest words to the result are shown;
+      the typed words themselves are left out). This moves a point in the space rather than cleanly removing a
+      meaning, and on corpora this size the results are suggestive, worth checking across training windows.</p>
+  {% endif %}
+
+  {% if problem %}
+    <div class="notice" role="alert">{{ problem }}</div>
+  {% endif %}
+
+  {% if results %}
+    {# The tabs are links: the open tab is part of the URL (view=list or view=plot) #}
+    {% set args = request.args.to_dict() %}
+    <nav class="tabs" aria-label="Results view">
+      <a href="{{ url_for('neighbors', **dict(args, view='list')) }}" {% if view == 'list' %}aria-current="page"{% endif %}>List</a>
+      <a href="{{ url_for('neighbors', **dict(args, view='plot')) }}" {% if view == 'plot' %}aria-current="page"{% endif %}>Plot</a>
+    </nav>
+
+    {% if view == 'list' %}
+    <section class="columns" aria-label="Results">
+      {% for p in periodicals if p.key in results %}
+        {% set r = results[p.key] %}
+        <div class="card result" style="border-top-color: {{ p.color }}">
+          <h2>{{ p.name }}</h2>
+          {% if mode == 'word' %}
+            {% if r.found %}
+              <p class="meta">{{ p.dates }} · “{{ word }}” appears {{ "{:,}".format(r.count) }} times</p>
+            {% else %}
+              <p class="meta">{{ p.dates }}</p>
+              <p class="missing">“{{ word }}” isn't in {{ p.name }}'s vocabulary: it appears fewer than 10 times there.</p>
+            {% endif %}
+          {% elif mode == 'arith' %}
+            <p class="meta">{{ p.dates }} · added: {{ r.plus | join(", ") if r.plus else "none" }}
+              · subtracted: {{ r.minus | join(", ") if r.minus else "none" }}</p>
+            {% if r.missing %}
+              <p class="missing">Not in {{ p.name }}'s vocabulary, skipped: {{ r.missing | join(", ") }}</p>
+            {% endif %}
+          {% else %}
+            <p class="meta">{{ p.dates }} · averaged: {{ r.used | join(", ") if r.used else "none" }}</p>
+            {% if r.missing %}
+              <p class="missing">Not in {{ p.name }}'s vocabulary, skipped: {{ r.missing | join(", ") }}</p>
+            {% endif %}
+          {% endif %}
+
+          {% if r.rows %}
+            <ol class="neighbors">
+              {% for neighbor, score in r.rows %}
+                <li>
+                  <span class="rank">{{ loop.index }}</span>
+                  <a href="{{ url_for('neighbors', window=window, word=neighbor, periodical=periodical, n=n) }}">{{ neighbor }}</a>
+                  <span class="score">{{ "%.3f" | format(score) }}</span>
+                  {% if mode == 'word' %}
+                    <a class="context-link" href="{{ url_for('context', window=window, mode='pair', word=word, periodical=p.key, **{'with': neighbor}) }}"
+                       aria-label="Shared contexts of {{ word }} and {{ neighbor }} in {{ p.name }}">context</a>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+    <p class="hint">Click a neighbor to search it.{% if mode == 'word' %} “context” shows the surroundings the two words share.{% endif %}</p>
+    {% else %}
+    <section class="card plot-panel" aria-label="Plots">
+      <h2>{% if mode == "word" %}The word and its neighbors in 2D{% elif mode == "arith" %}The added words and the results in 2D{% else %}The seed words and their neighbors in 2D{% endif %}</h2>
+      <p class="hint-plain">
+        {% if plot_data and plot_data.plots | length > 1 %}
+          One PCA across all {{ plot_data.plots | length }} periodicals, so the plots share axes and positions can be compared.
+        {% else %}
+          PCA on this periodical's words alone.
+        {% endif %}
+        The directions themselves have no meaning. Hover a point for its similarity score; click a word to search it.
+      </p>
+      {% if plot_data %}
+        {% for p in periodicals if p.key in plot_data.plots %}
+          <div class="plot-block">
+            <h3 class="col-title" style="color: {{ p.color }}">{{ p.name }}</h3>
+            <div class="plot" id="plot-{{ p.key }}" role="img"
+                 aria-label="2D plot of {{ p.name }}: the search words and their nearest neighbors"></div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p>Nothing to plot.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if view == 'plot' and plot_data %}
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script src="{{ url_for('static', filename='plots.js') }}"></script>
+    <script>
+      // Coordinates worked out in Python (wem.neighbor_plots), handed over as JSON
+      const plotData = {{ plot_data | tojson }};
+      const colors = {{ periodicals | map(attribute='color') | list | tojson }};
+      const keys = {{ periodicals | map(attribute='key') | list | tojson }};
+      keys.forEach(function (key, i) {
+        if (plotData.plots[key]) {
+          drawNeighborPlot("plot-" + key, plotData.plots[key], colors[i],
+                           plotData.xrange, plotData.yrange);
+        }
+      });
+    </script>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+  <h1>About the models</h1>
+  <p class="lede">[A short introduction to the project, in your words.]</p>
+
+  <section>
+    <h2>The periodicals</h2>
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr><th scope="col">Periodical</th><th scope="col">Years</th><th scope="col">Issues</th>
+              <th scope="col">Words</th><th scope="col">OCR</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><i>Country Women</i></td><td>1972–79</td><td>31</td><td>~1.29 million</td>
+              <td>Gemini (41 pages Tesseract)</td></tr>
+          <tr><td><i>Lesbian Connection</i></td><td>1974–89</td><td>78</td><td>~1.49 million</td>
+              <td>Gemini</td></tr>
+          <tr><td><i>Maize</i></td><td>1983–98</td><td>50 (issue 10 missing)</td><td>~0.88 million</td>
+              <td>Claude (a few pages Tesseract)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="two-cards">
+    <div class="card">
+      <h2>Training (same for all three)</h2>
+      <dl>
+        <dt>Method</dt><dd>word2vec, skip-gram (gensim)</dd>
+        <dt>Dimensions</dt><dd>100</dd>
+        <dt>Window</dt><dd>2, 5, 7 or 10 words each side: one set of models for each, chosen on each page (5 is the default)</dd>
+        <dt>Minimum count</dt><dd>10</dd>
+        <dt>Epochs</dt><dd>15</dd>
+        <dt>Text units</dt><dd>paragraphs, lowercased</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Alignment</h2>
+      <dl>
+        <dt>Method</dt><dd>orthogonal Procrustes (Hamilton, Leskovec &amp; Jurafsky 2016)</dd>
+        <dt>Reference</dt><dd>Lesbian Connection</dd>
+        <dt>Anchor words</dt><dd>2,681 (20+ times in all three)</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>Things to keep in mind</h2>
+    <ul class="caveats">
+      <li><strong>Size.</strong> Maize is about two-thirds the size of the others, so its model has the smallest vocabulary.</li>
+      <li><strong>Time.</strong> Country Women and Maize never overlap; most of Maize is from the 1990s. A difference between periodicals may be a difference between decades.</li>
+      <li><strong>OCR.</strong> The periodicals were transcribed differently, and Country Women has many illegible spots that were dropped.</li>
+      <li><strong>Repeated material</strong> such as mastheads and listings can pull the neighbors of words in it.</li>
+      <li><strong>Variation.</strong> Results change a little every time a model is trained.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Code and data</h2>
+    <p>[Link to the repository and a note on how to cite the site.]</p>
+  </section>
+{% endblock %}

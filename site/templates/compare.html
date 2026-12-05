@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Compare{% endblock %}
+{% block content %}
+  <div>
+    <h1>Compare a word across periodicals</h1>
+    <p class="lede-under">Uses the aligned models. Based on script 04.</p>
+  </div>
+
+  <section class="card search" aria-label="Search">
+    <form method="get" action="{{ url_for('compare') }}" class="search-row">
+      <div class="field grow">
+        <label for="word">Word</label>
+        <input id="word" name="word" type="text" value="{{ word_box }}" placeholder="type a word" autofocus>
+      </div>
+      <div class="field narrow">
+        <label for="n">Neighbors each</label>
+        <input id="n" name="n" type="number" min="1" max="{{ max_n }}" value="{{ n }}">
+      </div>
+      <div class="field narrow">
+          <label for="window">Training window</label>
+          <select id="window" name="window">
+            {% for w in windows %}<option value="{{ w }}" {% if w == window %}selected{% endif %}>{{ w }} words</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="primary">Compare</button>
+    </form>
+  </section>
+
+  <div class="notice">Country Women (1972–79) and Maize (1983–98) never overlap in time, so a difference
+    between them may be a difference between decades. The periodicals were also OCR'd differently.
+    <a href="{{ url_for('about') }}">More on the caveats</a></div>
+
+  {% if problem %}
+    <div class="notice" role="alert">{{ problem }}</div>
+  {% endif %}
+
+  {% if result %}
+    {% set missing = [] %}
+    {% for p in periodicals if p.key not in result.present %}{% set _ = missing.append(p.name) %}{% endfor %}
+
+    {% if missing %}
+      <div class="notice" role="status">
+        “{{ word }}” isn't in the vocabulary of {{ missing | join(" or ") }} (fewer than 10 times there).
+        {% if result.present | length < 2 %}A comparison needs the word in at least two periodicals.{% endif %}
+      </div>
+    {% endif %}
+
+    {# How often the word appears #}
+    <section class="columns" aria-label="Frequency">
+      {% for p in periodicals %}
+        <div class="card result" style="border-top-color: {{ p.color }}">
+          <h2>{{ p.name }}</h2>
+          {% if result.counts[p.key] %}
+            <div class="big-number">{{ "{:,}".format(result.counts[p.key]) }}</div>
+            <p class="meta-plain">times “{{ word }}” appears</p>
+          {% else %}
+            <p class="meta-plain">not in the vocabulary</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    {# Neighbors side by side, shaded by how many lists share them #}
+    {% if result.neighbors %}
+    <section class="card" aria-label="Neighbors side by side">
+      <div class="section-head">
+        <h2>Nearest neighbors in each periodical</h2>
+        <div class="legend">
+          <span><span class="swatch shared-3"></span>in all three lists</span>
+          <span><span class="swatch shared-2"></span>in two</span>
+          <span><span class="swatch shared-1"></span>in one</span>
+        </div>
+      </div>
+      <div class="columns">
+        {% for p in periodicals if p.key in result.neighbors %}
+          <div>
+            <h3 class="col-title" style="color: {{ p.color }}">{{ p.name }}</h3>
+            <ol class="compare-list">
+              {% for neighbor, score, shared_in in result.neighbors[p.key] %}
+                <li class="shared-{{ shared_in }}">
+                  <a href="{{ url_for('compare', window=window, word=neighbor, n=n) }}">{{ neighbor }}</a>
+                  <span class="score">{{ "%.3f" | format(score) }}</span>
+                  <a class="context-link" href="{{ url_for('context', window=window, mode='pair', word=word, periodical=p.key, **{'with': neighbor}) }}"
+                     aria-label="Shared contexts of {{ word }} and {{ neighbor }} in {{ p.name }}">context</a>
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="hint-plain">Shading compares the lists as shown ({{ n }} each). Click a neighbor to compare it; “context” shows the surroundings the two words share.</p>
+    </section>
+    {% endif %}
+
+    {# How far the word moved #}
+    {% if result.pairs %}
+      <section class="card" aria-label="Movement">
+        <h2>How far “{{ word }}” moved</h2>
+        <p class="hint-plain">Cosine distance between the aligned vectors (0 = no change), compared with
+          words used {{ min_count }}+ times in both periodicals of each pair.</p>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr><th scope="col">Between</th><th scope="col">Distance</th><th scope="col">Moved more than</th></tr>
+            </thead>
+            <tbody>
+              {% for pair in result.pairs %}
+                <tr>
+                  <td>{{ names[pair.first] }} → {{ names[pair.last] }}</td>
+                  <td class="num">{{ "%.2f" | format(pair.distance) }}</td>
+                  <td>{{ "%.0f" | format(pair.moved_more_than) }}% of {{ "{:,}".format(pair.common) }} common words</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint-plain">Aligned to Lesbian Connection (orthogonal Procrustes, 2,681 anchor words).</p>
+      </section>
+    {% endif %}
+
+    {% if path %}
+      <section class="card plot-panel" aria-label="Path plot">
+        <h2>Path through the shared space</h2>
+        <p class="hint-plain">“{{ word }}” in each periodical, joined by arrows in date order, with each
+          periodical's {{ path_neighbors }} nearest neighbors in gray. One PCA across all of them. Click a word to compare it.</p>
+        <div class="plot plot-tall" id="path-plot" role="img"
+             aria-label="Path of {{ word }} across the periodicals, with neighbors"></div>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if path %}
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script src="{{ url_for('static', filename='plots.js') }}"></script>
+    <script>
+      // Coordinates worked out in Python (wem.path_plot), handed over as JSON
+      const periodicalInfo = {{ periodicals | tojson }};
+      drawPathPlot("path-plot", {{ path | tojson }}, periodicalInfo);
+    </script>
+  {% endif %}
+{% endblock %}

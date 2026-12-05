@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}Semantic axis{% endblock %}
+{% block content %}
+  <div>
+    <h1>Semantic axis</h1>
+    <p class="lede-under">Place words on a line defined by seed words. The axis is the average of pole A's
+      vectors minus the average of pole B's (or of the periodical's ordinary vocabulary). Based on script 05.</p>
+  </div>
+
+  <section class="card search" aria-label="Define the axis">
+    <div class="toggle" role="group" aria-label="Poles">
+      <a href="{{ url_for('axis', window=window, poles='two', a=a_box, b=b_box, place=place_box, build=build, target=target_box, near=near_n) }}"
+         {% if poles == 'two' %}aria-current="true"{% endif %}>Two poles</a>
+      <a href="{{ url_for('axis', window=window, poles='baseline', a=a_box, place=place_box, build=build, target=target_box, near=near_n) }}"
+         {% if poles == 'baseline' %}aria-current="true"{% endif %}>One pole against the baseline</a>
+    </div>
+
+    <form method="get" action="{{ url_for('axis') }}" class="context-form">
+      <input type="hidden" name="poles" value="{{ poles }}">
+      <div class="axis-poles">
+        <div class="field">
+          <label for="a">Pole A: seed words, separated by commas</label>
+          <textarea id="a" name="a" rows="3" placeholder="first, second, third">{{ a_box }}</textarea>
+        </div>
+        {% if poles == 'two' %}
+          <div class="field">
+            <label for="b">Pole B: seed words, separated by commas</label>
+            <textarea id="b" name="b" rows="3" placeholder="first, second, third">{{ b_box }}</textarea>
+          </div>
+        {% else %}
+          <div class="field">
+            <span class="field-label">Pole B: the baseline</span>
+            <p class="hint-plain baseline-note">Each periodical's average common word (used {{ min_count }}+ times).
+              Scores below 0 mean less associated with pole A than ordinary vocabulary, not opposed to it.</p>
+          </div>
+        {% endif %}
+      </div>
+      <div class="search-row">
+        <div class="field grow">
+          <label for="target">Target word (optional): sort its nearest neighbors by which way they lean, as in script 05</label>
+          <input id="target" name="target" type="text" value="{{ target_box }}" placeholder="one word, e.g. land">
+        </div>
+        <div class="field narrow">
+          <label for="near">Neighbors to sort</label>
+          <input id="near" name="near" type="number" min="10" max="300" value="{{ near_n }}">
+        </div>
+      </div>
+      <div class="search-row">
+        <div class="field grow">
+          <label for="place">Words to place on the axis (optional)</label>
+          <input id="place" name="place" type="text" value="{{ place_box }}" placeholder="comma-separated">
+        </div>
+        <fieldset class="field">
+          <legend>Build the axis</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="build" value="separate" {% if build == 'separate' %}checked{% endif %}> Separately for each periodical</label>
+            <label class="choice"><input type="radio" name="build" value="shared" {% if build == 'shared' %}checked{% endif %}> One shared axis</label>
+          </div>
+        </fieldset>
+        <div class="field narrow">
+          <label for="window">Training window</label>
+          <select id="window" name="window">
+            {% for w in windows %}<option value="{{ w }}" {% if w == window %}selected{% endif %}>{{ w }} words</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="primary">Build axis</button>
+      </div>
+    </form>
+  </section>
+
+  {% for problem in problems %}
+    <div class="notice" role="alert">{{ problem }}</div>
+  {% endfor %}
+
+  {% if result %}
+    {% set label_a = "pole A (" ~ (pole_a[:3] | join(", ")) ~ ("…" if pole_a | length > 3 else "") ~ ")" %}
+    {% set label_b = ("pole B (" ~ (pole_b[:3] | join(", ")) ~ ("…" if pole_b | length > 3 else "") ~ ")") if poles == 'two' else "the baseline" %}
+
+    {# The essential check: is every seed in every periodical's vocabulary? #}
+    <section class="card" aria-label="Seed check">
+      <h2>Seed words in each periodical</h2>
+      <p class="hint-plain">How often each seed appears. A missing seed (fewer than 10 times) is left out of that
+        periodical's axis{% if build == 'shared' %}, and contributes nothing from that periodical to the shared axis{% endif %}.</p>
+      <div class="table-box">
+        <table>
+          <thead><tr><th scope="col">Seed</th><th scope="col">Pole</th>
+            {% for p in periodicals %}<th scope="col">{{ p.name }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for seed in result.seeds %}
+              <tr>
+                <td>{{ seed.word }}</td><td>{{ seed.pole }}</td>
+                {% for p in periodicals %}
+                  {% set n = seed.counts[p.key] %}
+                  <td class="num">{% if n %}{{ "{:,}".format(n) }}{% else %}<span class="flag">missing</span>{% endif %}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% for key in result.missing_axis %}
+        {% set p = periodicals | selectattr("key", "equalto", key) | first %}
+        <p class="missing">No axis for {{ p.name }}: none of a pole's seeds are in its vocabulary.</p>
+      {% endfor %}
+    </section>
+
+    {% if result.target %}
+    {# With a target word: its nearest neighbors, sorted by lean (script 05) #}
+    <section class="card plot-panel" aria-label="Target plot">
+      <h2>The {{ near_n }} nearest neighbors of “{{ result.target }}”, by lean</h2>
+      <p class="hint-plain">
+        Across: lean, {{ label_b }} ← → {{ label_a }}. Up: similarity to “{{ result.target }}”.
+        Neighbors are words used {{ min_count }}+ times, seeds left out; the words leaning furthest each way are labeled.
+        {% if build == 'separate' %}Each panel uses that periodical's own axis.{% else %}All panels use one shared axis.{% endif %}
+        Hover for scores; click a word to see its neighbors.
+      </p>
+      {% for p in periodicals if p.key in result.target_info and result.target_info[p.key] is none %}
+        <p class="missing">“{{ result.target }}” isn't in {{ p.name }}'s vocabulary (fewer than 10 times there).</p>
+      {% endfor %}
+      {% for p in periodicals if p.key in result.near %}
+        {% set info = result.target_info[p.key] %}
+        <div class="plot-block">
+          <h3 class="col-title" style="color: {{ p.color }}">{{ p.name }}</h3>
+          <p class="hint-plain">“{{ result.target }}” is used {{ "{:,}".format(info.count) }} times here; its own score is {{ "%+.2f" | format(info.score) }}.</p>
+          <div class="plot" id="near-plot-{{ p.key }}" role="img"
+               aria-label="Nearest neighbors of {{ result.target }} in {{ p.name }}, by lean"></div>
+        </div>
+      {% endfor %}
+    </section>
+    {% else %}
+    {# The plot: one row per periodical #}
+    <section class="card plot-panel" aria-label="Axis plot">
+      <h2>{{ label_b }} ← → {{ label_a }}</h2>
+      <p class="hint-plain">
+        {% if build == 'separate' %}Each row uses that periodical's own axis, so compare rows by direction and rank rather than exact numbers.
+        {% else %}All rows use one shared axis, built from the three aligned models together, so scores share a scale.{% endif %}
+        {% if place %}Your words are labeled;{% endif %} gray dots are the 20 common words furthest toward each end.
+        Hover for scores; click a word to see its neighbors.
+      </p>
+      <div class="plot" id="axis-plot" role="img" aria-label="Words placed on the axis, one row per periodical"></div>
+    </section>
+
+    {% endif %}
+
+    {# Words to place #}
+    {% if place %}
+      <section class="card" aria-label="Placed words">
+        <h2>Your words</h2>
+        <div class="table-box">
+          <table>
+            <thead><tr><th scope="col">Word</th>{% for p in periodicals if p.key in result.placed %}<th scope="col">{{ p.name }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for word in place %}
+                <tr><td>{{ word }}</td>
+                  {% for p in periodicals if p.key in result.placed %}
+                    {% set score = result.placed[p.key][place.index(word)][1] %}
+                    <td class="num">{% if score is not none %}{{ "%+.3f" | format(score) }}{% else %}<span class="flag">not in vocabulary</span>{% endif %}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint-plain">+ leans toward {{ label_a }}, − toward {{ label_b }}.</p>
+      </section>
+    {% endif %}
+
+    {% if result.target %}
+    <section class="card" aria-label="Neighbors by lean">
+      <h2>Neighbors of “{{ result.target }}” leaning furthest each way</h2>
+      <p class="hint-plain">Of the {{ near_n }} words closest to “{{ result.target }}” in each periodical. Click a word to see its neighbors.</p>
+      <div class="columns">
+        {% for p in periodicals if p.key in result.near_a %}
+          <div>
+            <h3 class="col-title" style="color: {{ p.color }}">{{ p.name }}</h3>
+            <div class="axis-lists">
+              <div>
+                <h4>Toward {{ label_a }}</h4>
+                <ol class="axis-list">
+                  {% for w, score in result.near_a[p.key] %}
+                    <li><a href="{{ url_for('neighbors', window=window, word=w, periodical=p.key) }}">{{ w }}</a><span class="score">{{ "%+.2f" | format(score) }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+              <div>
+                <h4>Toward {{ label_b }}</h4>
+                <ol class="axis-list">
+                  {% for w, score in result.near_b[p.key] %}
+                    <li><a href="{{ url_for('neighbors', window=window, word=w, periodical=p.key) }}">{{ w }}</a><span class="score">{{ "%+.2f" | format(score) }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}
+    {# The automatic lists #}
+    <section class="card" aria-label="Furthest words">
+      <h2>Words furthest toward each end</h2>
+      <p class="hint-plain">Words used {{ min_count }}+ times in each periodical, seeds left out. Click a word to see its neighbors.</p>
+      <div class="columns">
+        {% for p in periodicals if p.key in result.toward_a %}
+          <div>
+            <h3 class="col-title" style="color: {{ p.color }}">{{ p.name }}</h3>
+            <div class="axis-lists">
+              <div>
+                <h4>Toward {{ label_a }}</h4>
+                <ol class="axis-list">
+                  {% for w, score in result.toward_a[p.key] %}
+                    <li><a href="{{ url_for('neighbors', window=window, word=w, periodical=p.key) }}">{{ w }}</a><span class="score">{{ "%+.2f" | format(score) }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+              <div>
+                <h4>Toward {{ label_b }}</h4>
+                <ol class="axis-list">
+                  {% for w, score in result.toward_b[p.key] %}
+                    <li><a href="{{ url_for('neighbors', window=window, word=w, periodical=p.key) }}">{{ w }}</a><span class="score">{{ "%+.2f" | format(score) }}</span></li>
+                  {% endfor %}
+                </ol>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% endif %}
+
+    <div class="notice">A score shows how much a word's usage in that periodical resembles the usage of the seed
+      words: the surroundings it appears in. It doesn't measure endorsement or identity. Use the Context page
+      to read the lines behind a score.</div>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if result %}
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script src="{{ url_for('static', filename='plots.js') }}"></script>
+    <script>
+      // Scores worked out in Python (wem.axis), handed over as JSON
+      {% if result.target %}
+      drawNearPlots({
+        near: {{ result.near | tojson }},
+        near_a: {{ result.near_a | tojson }},
+        near_b: {{ result.near_b | tojson }}
+      }, {{ periodicals | tojson }}, {{ result.target | tojson }});
+      {% else %}
+      drawAxisPlot("axis-plot", {
+        placed: {{ result.placed | tojson }},
+        toward_a: {{ result.toward_a | tojson }},
+        toward_b: {{ result.toward_b | tojson }}
+      }, {{ periodicals | tojson }});
+      {% endif %}
+    </script>
+  {% endif %}
+{% endblock %}
