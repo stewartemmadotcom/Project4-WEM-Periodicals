@@ -25,7 +25,7 @@ import numpy as np
 from gensim.models import KeyedVectors
 from sklearn.decomposition import PCA
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
@@ -45,8 +45,8 @@ OPEN_PLOTS = True
 
 # -------------------------------------------------------------------------------
 
-ALIGNED_FOLDER = SCRIPT_DIR / "models" / f"window-{WINDOW}" / "aligned"
-PLOT_FOLDER = SCRIPT_DIR / "plots"
+ALIGNED_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}" / "aligned"
+PLOT_FOLDER = PROJECT_DIR / "plots"
 COLORS = ["#2a6f97", "#c0392b", "#2f7d6b", "#8e44ad", "#d35400"]
 
 
@@ -107,7 +107,7 @@ def plot_path(models, word):
     PLOT_FOLDER.mkdir(exist_ok=True)
     path = PLOT_FOLDER / f"change_{word}.png"
     fig.savefig(path, dpi=150, bbox_inches="tight")
-    print(f"\n4. Saved the plot to {path.relative_to(SCRIPT_DIR)}")
+    print(f"\n4. Saved the plot to {path.relative_to(PROJECT_DIR)}")
     if OPEN_PLOTS:
         webbrowser.open(path.resolve().as_uri())
 
@@ -117,7 +117,7 @@ def main():
     for name in MODEL_NAMES:
         path = ALIGNED_FOLDER / f"{name}.kv"
         if not path.exists():
-            print(f"Can't find {path.relative_to(SCRIPT_DIR)}. Run 03_align_models.py first.")
+            print(f"Can't find {path.relative_to(PROJECT_DIR)}. Run 03_align_models.py first.")
             return
         models[name] = KeyedVectors.load(str(path))
 

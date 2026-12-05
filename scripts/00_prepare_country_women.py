@@ -35,12 +35,12 @@ from pathlib import Path
 
 from wem_common import tokenize
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ---------------------------------------------------------------
 
-RAW_FOLDER = SCRIPT_DIR / "raw" / "country-women"
-OUTPUT_FOLDER = SCRIPT_DIR / "corpus" / "country-women"
+RAW_FOLDER = PROJECT_DIR / "raw" / "country-women"
+OUTPUT_FOLDER = PROJECT_DIR / "corpus" / "country-women"
 
 # Notes whose words are on the page: keep the words, drop the label
 KEEP_WORDS = ["handwritten", "sideways text", "text sideways", "sideways", "vertical text",
@@ -127,7 +127,7 @@ def main():
         total_words += len(tokenize(text))
 
     print(f"Wrote {len(files)} issues, {total_words:,} words, to "
-          f"{OUTPUT_FOLDER.relative_to(SCRIPT_DIR)}/")
+          f"{OUTPUT_FOLDER.relative_to(PROJECT_DIR)}/")
     if warnings:
         print("\nIssues with many missing pages:")
         for warning in warnings:
@@ -135,7 +135,7 @@ def main():
 
     # Everything in corpus/, so you can see how the three sources compare in size
     print("\nThe whole corpus:")
-    for folder in sorted(p for p in (SCRIPT_DIR / "corpus").iterdir() if p.is_dir()):
+    for folder in sorted(p for p in (PROJECT_DIR / "corpus").iterdir() if p.is_dir()):
         texts = sorted(folder.glob("*.txt"))
         words = sum(len(tokenize(t.read_text(encoding="utf-8"))) for t in texts)
         print(f"  {folder.name:20} {len(texts):3} issues  {words:>10,} words")

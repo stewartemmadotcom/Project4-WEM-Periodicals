@@ -29,7 +29,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from gensim.models import Word2Vec
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
@@ -49,8 +49,8 @@ OPEN_PLOTS = True
 
 # -------------------------------------------------------------------------------
 
-MODEL_FOLDER = SCRIPT_DIR / "models" / f"window-{WINDOW}"
-PLOT_FOLDER = SCRIPT_DIR / "plots"
+MODEL_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}"
+PLOT_FOLDER = PROJECT_DIR / "plots"
 
 
 def unit(vector):
@@ -61,7 +61,7 @@ def unit(vector):
 def main():
     path = MODEL_FOLDER / f"{MODEL_NAME}.model"
     if not path.exists():
-        print(f"Can't find {path.relative_to(SCRIPT_DIR)}. Train it first with 01_train_model.py.")
+        print(f"Can't find {path.relative_to(PROJECT_DIR)}. Train it first with 01_train_model.py.")
         return
     wv = Word2Vec.load(str(path)).wv
     if TARGET not in wv:
@@ -117,7 +117,7 @@ def main():
     PLOT_FOLDER.mkdir(exist_ok=True)
     plot_path = PLOT_FOLDER / f"gender_{TARGET}_{MODEL_NAME}.png"
     fig.savefig(plot_path, dpi=150, bbox_inches="tight")
-    print(f"\nSaved the plot to {plot_path.relative_to(SCRIPT_DIR)}")
+    print(f"\nSaved the plot to {plot_path.relative_to(PROJECT_DIR)}")
     if OPEN_PLOTS:
         webbrowser.open(plot_path.resolve().as_uri())
 

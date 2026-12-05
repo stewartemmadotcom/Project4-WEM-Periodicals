@@ -40,7 +40,7 @@ from pathlib import Path
 
 from gensim.models import Word2Vec
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 read_corpus = importlib.import_module("01_train_model").read_corpus   # 01's exact text processing
 
 # --- Settings ------------------------------------------------------------------
@@ -75,8 +75,8 @@ SETTINGS = [
 
 # -------------------------------------------------------------------------------
 
-CORPUS_FOLDER = SCRIPT_DIR / "corpus"
-OUTPUT_FOLDER = SCRIPT_DIR / "stability"
+CORPUS_FOLDER = PROJECT_DIR / "corpus"
+OUTPUT_FOLDER = PROJECT_DIR / "stability"
 NEIGHBORS_CSV = OUTPUT_FOLDER / "neighbors.csv"
 SUMMARY_CSV = OUTPUT_FOLDER / "summary.csv"
 NEIGHBOR_COLUMNS = ["setting", "periodical", "run", "word", "rank", "neighbor", "similarity"]
@@ -138,7 +138,7 @@ def main():
     for periodical in PERIODICALS:
         folder = CORPUS_FOLDER / periodical
         if not folder.exists():
-            print(f"Can't find {folder.relative_to(SCRIPT_DIR)}. Check PERIODICALS.")
+            print(f"Can't find {folder.relative_to(PROJECT_DIR)}. Check PERIODICALS.")
             return
         _, sentences = read_corpus(folder)
         for setting, changes in SETTINGS:
@@ -183,7 +183,7 @@ def main():
         print("\nNot in the vocabulary, so not scored:")
         for line in sorted(set(missing)):
             print(f"  {line}")
-    print(f"\nSaved {SUMMARY_CSV.relative_to(SCRIPT_DIR)} and {NEIGHBORS_CSV.relative_to(SCRIPT_DIR)}")
+    print(f"\nSaved {SUMMARY_CSV.relative_to(PROJECT_DIR)} and {NEIGHBORS_CSV.relative_to(PROJECT_DIR)}")
 
 
 if __name__ == "__main__":

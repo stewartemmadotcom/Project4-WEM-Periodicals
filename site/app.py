@@ -24,10 +24,10 @@ from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
-# wem_common.py lives in the project folder, one level above site/.
-# Python only looks for imports in site/ by default, so add the project folder.
+# wem_common.py lives in scripts/, next to site/.
+# Python only looks for imports in site/ by default, so add scripts/.
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_DIR))
+sys.path.insert(0, str(PROJECT_DIR / "scripts"))
 
 from wem_common import tokenize   # noqa: E402  (must come after the line above)
 import wem                         # noqa: E402

@@ -30,7 +30,7 @@ import matplotlib.pyplot as plt
 from gensim.models import Word2Vec
 from sklearn.decomposition import PCA
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
@@ -49,8 +49,8 @@ OPEN_PLOTS = True                     # open the plot automatically when it's sa
 
 # -------------------------------------------------------------------------------
 
-MODEL_FOLDER = SCRIPT_DIR / "models" / f"window-{WINDOW}"
-PLOT_FOLDER = SCRIPT_DIR / "plots"
+MODEL_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}"
+PLOT_FOLDER = PROJECT_DIR / "plots"
 
 
 def nearest_words(model, word, n):
@@ -103,7 +103,7 @@ def plot_positioning(model, word, count):
     PLOT_FOLDER.mkdir(exist_ok=True)
     path = PLOT_FOLDER / f"neighbors_{word}_{MODEL_NAME}.png"
     fig.savefig(path, dpi=150, bbox_inches="tight")
-    print(f"\n3. Saved the plot to {path.relative_to(SCRIPT_DIR)}")
+    print(f"\n3. Saved the plot to {path.relative_to(PROJECT_DIR)}")
     if OPEN_PLOTS:
         webbrowser.open(path.resolve().as_uri())
 
@@ -111,7 +111,7 @@ def plot_positioning(model, word, count):
 def main():
     path = MODEL_FOLDER / f"{MODEL_NAME}.model"
     if not path.exists():
-        print(f"Can't find {path.relative_to(SCRIPT_DIR)}. Train it first with 01_train_model.py.")
+        print(f"Can't find {path.relative_to(PROJECT_DIR)}. Train it first with 01_train_model.py.")
         return
     model = Word2Vec.load(str(path))
     print(f"Model: {MODEL_NAME}  ({len(model.wv):,} words)")

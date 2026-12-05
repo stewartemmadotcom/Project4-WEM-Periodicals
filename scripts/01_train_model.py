@@ -30,11 +30,11 @@ from gensim.models import Word2Vec
 
 from wem_common import tokenize   # what counts as a word (shared with 00, 06 and the site)
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Change these two lines for each model -------------------------------------
 
-CORPUS_FOLDER = SCRIPT_DIR / "corpus/country-women"
+CORPUS_FOLDER = PROJECT_DIR / "corpus/country-women"
 MODEL_NAME = "country-women"
 
 # --- Training settings (keep them the same for every model you'll compare) -----
@@ -47,7 +47,7 @@ EPOCHS = 15          # how many times to read through the whole corpus
 
 # -------------------------------------------------------------------------------
 
-MODEL_FOLDER = SCRIPT_DIR / "models" / f"window-{WINDOW}"   # one folder per window size
+MODEL_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}"   # one folder per window size
 
 
 
@@ -94,7 +94,7 @@ def main():
     MODEL_FOLDER.mkdir(parents=True, exist_ok=True)
     model_path = MODEL_FOLDER / f"{MODEL_NAME}.model"
     model.save(str(model_path))
-    print(f"\nSaved {model_path.relative_to(SCRIPT_DIR)}")
+    print(f"\nSaved {model_path.relative_to(PROJECT_DIR)}")
 
     # A quick check that the model learned something sensible
     print("\nQuick check, the 8 words closest to 'lesbian':")

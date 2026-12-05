@@ -36,15 +36,15 @@ from gensim.models import KeyedVectors
 
 from wem_common import tokenize   # what counts as a word (shared with 01 and the site)
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
-CORPUS_FOLDER = SCRIPT_DIR / "corpus"
+CORPUS_FOLDER = PROJECT_DIR / "corpus"
 PERIODICALS = ["country-women", "lesbian-connection", "maize"]   # folders in corpus/
-DB_PATH = SCRIPT_DIR / "data" / "paragraphs.sqlite"
+DB_PATH = PROJECT_DIR / "data" / "paragraphs.sqlite"
 # For the check. Word counts don't depend on the window, so any window's models will do.
-ALIGNED_FOLDER = SCRIPT_DIR / "models" / "window-5" / "aligned"
+ALIGNED_FOLDER = PROJECT_DIR / "models" / "window-5" / "aligned"
 
 SHOW_MISMATCHES = 10   # how many mismatched words to list, per periodical
 
@@ -112,7 +112,7 @@ def check_against_models(totals):
     for periodical in PERIODICALS:
         path = ALIGNED_FOLDER / f"{periodical}.kv"
         if not path.exists():
-            print(f"  {periodical}: no {path.relative_to(SCRIPT_DIR)}, skipped (run 03_align_models.py)")
+            print(f"  {periodical}: no {path.relative_to(PROJECT_DIR)}, skipped (run 03_align_models.py)")
             continue
         kv = KeyedVectors.load(str(path))
         mismatches = [(w, kv.get_vecattr(w, "count"), totals[periodical][w])
@@ -137,7 +137,7 @@ def main():
     if DB_PATH.exists():
         DB_PATH.unlink()      # rebuild from scratch
 
-    print(f"Building {DB_PATH.relative_to(SCRIPT_DIR)} ...")
+    print(f"Building {DB_PATH.relative_to(PROJECT_DIR)} ...")
     start = time.time()
     db = sqlite3.connect(DB_PATH)
     totals = build(db)

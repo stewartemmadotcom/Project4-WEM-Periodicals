@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 from gensim.models import KeyedVectors, Word2Vec
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
@@ -46,7 +46,7 @@ ANCHOR_MIN_COUNT = 20
 
 # -------------------------------------------------------------------------------
 
-MODEL_FOLDER = SCRIPT_DIR / "models" / f"window-{WINDOW}"
+MODEL_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}"
 ALIGNED_FOLDER = MODEL_FOLDER / "aligned"
 
 
@@ -72,7 +72,7 @@ def main():
     for name in MODEL_NAMES:
         path = MODEL_FOLDER / f"{name}.model"
         if not path.exists():
-            print(f"Can't find {path.relative_to(SCRIPT_DIR)}. Train it first with 01_train_model.py.")
+            print(f"Can't find {path.relative_to(PROJECT_DIR)}. Train it first with 01_train_model.py.")
             return
         models[name] = Word2Vec.load(str(path)).wv
 
@@ -108,8 +108,8 @@ def main():
             aligned.set_vecattr(word, "count", kv.get_vecattr(word, "count"))
         aligned.save(str(ALIGNED_FOLDER / f"{name}.kv"))
 
-    print(f"\nSaved aligned models to {ALIGNED_FOLDER.relative_to(SCRIPT_DIR)}/")
-    print("Next: python 04_explore_change.py")
+    print(f"\nSaved aligned models to {ALIGNED_FOLDER.relative_to(PROJECT_DIR)}/")
+    print("Next: python scripts/04_explore_change.py")
 
 
 if __name__ == "__main__":

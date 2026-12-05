@@ -30,7 +30,7 @@ from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 from wem_common import tokenize   # what counts as a word (shared with 00, 01, 06 and the site)
 
-SCRIPT_DIR = Path(__file__).parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent   # the project folder, one above scripts/
 
 # --- Settings ------------------------------------------------------------------
 
@@ -48,7 +48,7 @@ SHOW_REMOVED = 30     # most common stopword-list words to list at the end (0 = 
 
 # -------------------------------------------------------------------------------
 
-CORPUS_FOLDER = SCRIPT_DIR / "corpus"
+CORPUS_FOLDER = PROJECT_DIR / "corpus"
 
 
 def count_words(folder):
@@ -92,7 +92,7 @@ def main():
     for name in PERIODICALS:
         folder = CORPUS_FOLDER / name
         if not folder.exists():
-            print(f"Can't find {folder.relative_to(SCRIPT_DIR)}. Check PERIODICALS "
+            print(f"Can't find {folder.relative_to(PROJECT_DIR)}. Check PERIODICALS "
                   "(and run 00_prepare_country_women.py).")
             return
         counts = count_words(folder)
