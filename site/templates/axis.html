@@ -114,7 +114,7 @@
     <section class="card plot-panel" aria-label="Target plot">
       <h2>The {{ near_n }} nearest neighbors of “{{ result.target }}”, by lean</h2>
       <p class="hint-plain">
-        Across: lean, {{ label_b }} ← → {{ label_a }}. Up: similarity to “{{ result.target }}”.
+        Across: lean, {{ label_a }} ← → {{ label_b }}. Up: similarity to “{{ result.target }}”.
         Neighbors are words used {{ min_count }}+ times, seeds left out; the words leaning furthest each way are labeled.
         {% if build == 'separate' %}Each panel uses that periodical's own axis.{% else %}All panels use one shared axis.{% endif %}
         Hover for scores; click a word to see its neighbors.
@@ -135,7 +135,7 @@
     {% else %}
     {# The plot: one row per periodical #}
     <section class="card plot-panel" aria-label="Axis plot">
-      <h2>{{ label_b }} ← → {{ label_a }}</h2>
+      <h2>{{ label_a }} ← → {{ label_b }}</h2>
       <p class="hint-plain">
         {% if build == 'separate' %}Each row uses that periodical's own axis, so compare rows by direction and rank rather than exact numbers.
         {% else %}All rows use one shared axis, built from the three aligned models together, so scores share a scale.{% endif %}

@@ -122,10 +122,12 @@ function drawPathPlot(divId, path, periodicals) {
  * typed are labeled in the periodical's color; the automatic lists' words are
  * gray dots (hover to see them). Clicking a word opens its neighbors.
  */
-// The axis title: "← B      score      A →", with the poles' labels
+// The axis title: "← A      score      B →", with the poles' labels.
+// Pole A is drawn on the left and pole B on the right, as the boxes are laid out
+// on the page. Scores still mean + toward A, so the x axis runs from + to −.
 function poleTitle(labels, middle) {
   const escape = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-  return "← " + escape(labels.b) + "            " + middle + "            " + escape(labels.a) + " →";
+  return "← " + escape(labels.a) + "            " + middle + "            " + escape(labels.b) + " →";
 }
 
 function drawAxisPlot(divId, data, periodicals, labels) {
@@ -156,6 +158,7 @@ function drawAxisPlot(divId, data, periodicals, labels) {
     font: FONT, showlegend: false, hovermode: "closest",
     margin: { l: 150, r: 30, t: 20, b: 50 }, height: 120 + 110 * present.length,
     xaxis: { title: { text: poleTitle(labels, "score"), font: { size: 12, color: "#5B616B" } },
+             autorange: "reversed",
              zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
     yaxis: { type: "category", categoryorder: "array",
              categoryarray: present.map(function (p) { return p.name; }).reverse(), gridcolor: "#EEF0F2" },
@@ -208,6 +211,7 @@ function drawNearPlots(data, periodicals, target, labels) {
       font: FONT, showlegend: false, hovermode: "closest",
       margin: { l: 70, r: 30, t: 20, b: 55 }, height: 460,
       xaxis: { title: { text: poleTitle(labels, "lean"), font: { size: 12, color: "#5B616B" } },
+               autorange: "reversed",
                zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
       yaxis: { title: { text: "similarity to “" + target + "”", font: { size: 12, color: "#5B616B" } },
                gridcolor: "#EEF0F2" },
