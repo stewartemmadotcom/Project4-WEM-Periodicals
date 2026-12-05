@@ -1,6 +1,6 @@
 """
-The WEM Periodicals research site (Flask)
-=========================================
+The Lesbian Feminist Periodicals research site (Flask)
+======================================================
 
 Run it from the project folder, with the venv active:
 
