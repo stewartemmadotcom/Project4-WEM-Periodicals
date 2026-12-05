@@ -58,9 +58,8 @@ TOP_N = 20      # neighbors compared for each word
 BASELINE = {"vector_size": 100, "window": 5, "min_count": 10, "sg": 1, "epochs": 15}
 
 # Each setting: a name, and what it changes from BASELINE
-# The first test (Nov 21, before the Maize changes) ran all of the settings below;
-# its results are in stability/2026-11-21_before-maize-changes/. Remove the # to
-# run a setting again.
+# An earlier test (Nov 21, 2026, before the Maize changes) ran all of the settings
+# below. Remove the # to run a setting again.
 SETTINGS = [
     ("baseline", {}),
     # ("epochs 20", {"epochs": 20}),

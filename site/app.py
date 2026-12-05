@@ -2,7 +2,7 @@
 The WEM Periodicals research site (Flask)
 =========================================
 
-Run it from the project folder (WEM-Periodicals/), with the venv active:
+Run it from the project folder, with the venv active:
 
     flask --app site/app run --debug
 
@@ -10,13 +10,8 @@ then open http://127.0.0.1:5000 in a browser. --debug reloads the site
 whenever you save a file and shows detailed error pages. Use it only on
 your own computer, never on a public server.
 
-Built in steps:
-  1. Skeleton, shared template, About page
-  2. Neighbors list
-  3. Compare list and distances
-  4. Plotly plots
-  5. Context (needs 06_build_index.py)
-  6. Semantic Axis: seed words typed in      <- this step
+Pages: Neighbors, Compare, Context (needs scripts/06_build_index.py),
+Semantic Axis, and About.
 """
 
 import sys
@@ -37,7 +32,7 @@ app = Flask(__name__)
 
 
 # --- The three periodicals ----------------------------------------------------
-# One entry per aligned model in models/aligned/. The pages use these names,
+# One entry per aligned model in models/window-<N>/aligned/. The pages use these names,
 # dates and colors (the same colors as the plots in scripts 04 and 05).
 
 PERIODICALS = [
@@ -228,8 +223,7 @@ def context():
       Two words  /context?mode=pair&word=land&with=acres&periodical=maize&min=5&near=farm
     """
     if not paragraphs.available():
-        return render_template("coming_soon.html", page="context", title="Words in context",
-                               step="5: run 06_build_index.py first to build data/paragraphs.sqlite,")
+        return render_template("needs_index.html", page="context", title="Words in context")
     mode = "pair" if request.args.get("mode") == "pair" else "word"
     word_box = request.args.get("word", "").strip()
     with_box = request.args.get("with", "").strip()
