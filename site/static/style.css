@@ -215,3 +215,4 @@ textarea { padding: 10px 12px; border: 1px solid #A9AFB8; border-radius: 6px; fo
 
 /* --- Training window selector --------------------------------------------------- */
 select { min-height: 44px; padding: 0 10px; border: 1px solid #A9AFB8; border-radius: 6px; font: 16px Inter, sans-serif; background: #FFFFFF; }
+.field .label-box-label { margin-top: 6px; }

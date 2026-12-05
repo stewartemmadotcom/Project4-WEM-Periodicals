@@ -122,7 +122,13 @@ function drawPathPlot(divId, path, periodicals) {
  * typed are labeled in the periodical's color; the automatic lists' words are
  * gray dots (hover to see them). Clicking a word opens its neighbors.
  */
-function drawAxisPlot(divId, data, periodicals) {
+// The axis title: "← B      score      A →", with the poles' labels
+function poleTitle(labels, middle) {
+  const escape = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  return "← " + escape(labels.b) + "            " + middle + "            " + escape(labels.a) + " →";
+}
+
+function drawAxisPlot(divId, data, periodicals, labels) {
   const present = periodicals.filter(function (p) { return data.toward_a[p.key]; });
   const traces = [];
 
@@ -149,7 +155,7 @@ function drawAxisPlot(divId, data, periodicals) {
   const layout = {
     font: FONT, showlegend: false, hovermode: "closest",
     margin: { l: 150, r: 30, t: 20, b: 50 }, height: 120 + 110 * present.length,
-    xaxis: { title: { text: "← pole B            score            pole A →", font: { size: 12, color: "#5B616B" } },
+    xaxis: { title: { text: poleTitle(labels, "score"), font: { size: 12, color: "#5B616B" } },
              zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
     yaxis: { type: "category", categoryorder: "array",
              categoryarray: present.map(function (p) { return p.name; }).reverse(), gridcolor: "#EEF0F2" },
@@ -169,7 +175,7 @@ function drawAxisPlot(divId, data, periodicals) {
 // nearest neighbors placed by lean (across) and similarity to the target (up).
 const NEAR_LABELS = 12;   // words labeled toward each end
 
-function drawNearPlots(data, periodicals, target) {
+function drawNearPlots(data, periodicals, target, labels) {
   periodicals.filter(function (p) { return data.near[p.key]; }).forEach(function (p) {
     const rows = data.near[p.key];                      // [word, closeness, score]
     const closeness = {};
@@ -201,7 +207,7 @@ function drawNearPlots(data, periodicals, target) {
     const layout = {
       font: FONT, showlegend: false, hovermode: "closest",
       margin: { l: 70, r: 30, t: 20, b: 55 }, height: 460,
-      xaxis: { title: { text: "← pole B            lean            pole A →", font: { size: 12, color: "#5B616B" } },
+      xaxis: { title: { text: poleTitle(labels, "lean"), font: { size: 12, color: "#5B616B" } },
                zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
       yaxis: { title: { text: "similarity to “" + target + "”", font: { size: 12, color: "#5B616B" } },
                gridcolor: "#EEF0F2" },

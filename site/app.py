@@ -328,6 +328,14 @@ def word_list(box):
     return words, not_single
 
 
+LABEL_MAX = 40   # longest pole label, in characters
+
+
+def read_label(value):
+    """A pole's label box: plain text, trimmed, at most LABEL_MAX characters ("" = no label)."""
+    return " ".join((value or "").split())[:LABEL_MAX]
+
+
 def read_near(value):
     """The "Neighbors to sort" box on the Axis page: 10 to TARGET_NEAR_MAX, else the default."""
     try:
@@ -339,12 +347,15 @@ def read_near(value):
 @app.route("/axis")
 def axis():
     """e.g. /axis?poles=two&a=word1, word2&b=word3, word4&build=separate&place=word5, word6
-    poles=baseline uses pole A against the periodical's average common word."""
+    poles=baseline uses pole A against the periodical's average common word.
+    a_label and b_label (optional) name the two ends of the axis on the page."""
     poles = "baseline" if request.args.get("poles") == "baseline" else "two"
     build = "shared" if request.args.get("build") == "shared" else "separate"
     a_box = request.args.get("a", "").strip()
     b_box = request.args.get("b", "").strip()
     place_box = request.args.get("place", "").strip()
+    a_label = read_label(request.args.get("a_label"))
+    b_label = read_label(request.args.get("b_label")) if poles == "two" else ""
     target_box = request.args.get("target", "").strip()
     near_n = read_near(request.args.get("near"))
 
@@ -374,6 +385,7 @@ def axis():
 
     return render_template("axis.html", page="axis", poles=poles, build=build,
                            a_box=a_box, b_box=b_box, place_box=place_box,
+                           a_label=a_label, b_label=b_label, label_max=LABEL_MAX,
                            target_box=target_box, near_n=near_n,
                            pole_a=pole_a, pole_b=pole_b, place=place,
                            problems=problems, result=result,

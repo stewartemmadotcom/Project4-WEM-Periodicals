@@ -9,9 +9,9 @@
 
   <section class="card search" aria-label="Define the axis">
     <div class="toggle" role="group" aria-label="Poles">
-      <a href="{{ url_for('axis', window=window, poles='two', a=a_box, b=b_box, place=place_box, build=build, target=target_box, near=near_n) }}"
+      <a href="{{ url_for('axis', window=window, poles='two', a=a_box, b=b_box, a_label=a_label, b_label=b_label, place=place_box, build=build, target=target_box, near=near_n) }}"
          {% if poles == 'two' %}aria-current="true"{% endif %}>Two poles</a>
-      <a href="{{ url_for('axis', window=window, poles='baseline', a=a_box, place=place_box, build=build, target=target_box, near=near_n) }}"
+      <a href="{{ url_for('axis', window=window, poles='baseline', a=a_box, a_label=a_label, place=place_box, build=build, target=target_box, near=near_n) }}"
          {% if poles == 'baseline' %}aria-current="true"{% endif %}>One pole against the baseline</a>
     </div>
 
@@ -21,11 +21,15 @@
         <div class="field">
           <label for="a">Pole A: seed words, separated by commas</label>
           <textarea id="a" name="a" rows="3" placeholder="first, second, third">{{ a_box }}</textarea>
+          <label for="a_label" class="label-box-label">Label for pole A (optional)</label>
+          <input id="a_label" name="a_label" type="text" maxlength="{{ label_max }}" value="{{ a_label }}" placeholder="e.g. rural">
         </div>
         {% if poles == 'two' %}
           <div class="field">
             <label for="b">Pole B: seed words, separated by commas</label>
             <textarea id="b" name="b" rows="3" placeholder="first, second, third">{{ b_box }}</textarea>
+            <label for="b_label" class="label-box-label">Label for pole B (optional)</label>
+            <input id="b_label" name="b_label" type="text" maxlength="{{ label_max }}" value="{{ b_label }}" placeholder="e.g. urban">
           </div>
         {% else %}
           <div class="field">
@@ -73,8 +77,9 @@
   {% endfor %}
 
   {% if result %}
-    {% set label_a = "pole A (" ~ (pole_a[:3] | join(", ")) ~ ("…" if pole_a | length > 3 else "") ~ ")" %}
-    {% set label_b = ("pole B (" ~ (pole_b[:3] | join(", ")) ~ ("…" if pole_b | length > 3 else "") ~ ")") if poles == 'two' else "the baseline" %}
+    {# Your label for each end, if you typed one; else the pole and its first seeds #}
+    {% set label_a = a_label or ("pole A (" ~ (pole_a[:3] | join(", ")) ~ ("…" if pole_a | length > 3 else "") ~ ")") %}
+    {% set label_b = (b_label or ("pole B (" ~ (pole_b[:3] | join(", ")) ~ ("…" if pole_b | length > 3 else "") ~ ")")) if poles == 'two' else "the baseline" %}
 
     {# The essential check: is every seed in every periodical's vocabulary? #}
     <section class="card" aria-label="Seed check">
@@ -88,7 +93,7 @@
           <tbody>
             {% for seed in result.seeds %}
               <tr>
-                <td>{{ seed.word }}</td><td>{{ seed.pole }}</td>
+                <td>{{ seed.word }}</td><td>{{ seed.pole }}{% if seed.pole == 'A' and a_label %} ({{ a_label }}){% elif seed.pole == 'B' and b_label %} ({{ b_label }}){% endif %}</td>
                 {% for p in periodicals %}
                   {% set n = seed.counts[p.key] %}
                   <td class="num">{% if n %}{{ "{:,}".format(n) }}{% else %}<span class="flag">missing</span>{% endif %}</td>
@@ -240,19 +245,22 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <script src="{{ url_for('static', filename='plots.js') }}"></script>
     <script>
+    {# The poles' names for the plots' axis titles: your labels, if you typed them #}
+    {% set short_a = a_label or "pole A" %}
+    {% set short_b = (b_label or "pole B") if poles == 'two' else "baseline" %}
       // Scores worked out in Python (wem.axis), handed over as JSON
       {% if result.target %}
       drawNearPlots({
         near: {{ result.near | tojson }},
         near_a: {{ result.near_a | tojson }},
         near_b: {{ result.near_b | tojson }}
-      }, {{ periodicals | tojson }}, {{ result.target | tojson }});
+      }, {{ periodicals | tojson }}, {{ result.target | tojson }}, {{ {"a": short_a, "b": short_b} | tojson }});
       {% else %}
       drawAxisPlot("axis-plot", {
         placed: {{ result.placed | tojson }},
         toward_a: {{ result.toward_a | tojson }},
         toward_b: {{ result.toward_b | tojson }}
-      }, {{ periodicals | tojson }});
+      }, {{ periodicals | tojson }}, {{ {"a": short_a, "b": short_b} | tojson }});
       {% endif %}
     </script>
   {% endif %}
