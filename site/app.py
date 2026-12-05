@@ -33,12 +33,12 @@ app = Flask(__name__)
 
 # --- The three periodicals ----------------------------------------------------
 # One entry per aligned model in models/window-<N>/aligned/. The pages use these names,
-# dates and colors (the same colors as the plots in scripts 04 and 05).
+# dates and colors (colorblind-safe, after Okabe & Ito; the same as script 04's plots).
 
 PERIODICALS = [
-    {"key": "country-women", "name": "Country Women", "dates": "1972–79", "color": "#2a6f97"},
-    {"key": "lesbian-connection", "name": "Lesbian Connection", "dates": "1974–89", "color": "#c0392b"},
-    {"key": "maize", "name": "Maize", "dates": "1983–98", "color": "#2f7d6b"},
+    {"key": "country-women", "name": "Country Women", "dates": "1972–79", "color": "#0072B2"},
+    {"key": "lesbian-connection", "name": "Lesbian Connection", "dates": "1974–89", "color": "#B34700"},
+    {"key": "maize", "name": "Maize", "dates": "1983–98", "color": "#00785A"},
 ]
 
 

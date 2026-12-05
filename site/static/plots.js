@@ -6,13 +6,16 @@
  */
 
 // Shared look for every plot
-const GRAY = "#8a93a6";
-const FONT = { family: "Inter, system-ui, sans-serif", size: 13, color: "#1F2328" };
+const GRAY = "#9A9083";
+const FONT = { family: "'Work Sans', system-ui, sans-serif", size: 13, color: "#2B2620" };
+const PAPER = "#FFFDF8";   // the cards' background (style.css --card)
+const GRID = "#EDE6DA";
+const MUTED = "#6B6257";
 
 // Axis settings: PCA directions have no meaning, so no numbers on the axes
 function plainAxis(title, range) {
-  return { title: { text: title, font: { size: 12, color: "#5B616B" } }, range: range,
-           showticklabels: false, zeroline: false, showgrid: true, gridcolor: "#EEF0F2" };
+  return { title: { text: title, font: { size: 12, color: MUTED } }, range: range,
+           showticklabels: false, zeroline: false, showgrid: true, gridcolor: GRID };
 }
 
 // Clicking a word: search it on the current page, keeping the other settings
@@ -50,7 +53,7 @@ function drawNeighborPlot(divId, data, color, xrange, yrange) {
       customdata: pick(neighbor, "labels"),
       hovertext: neighbor.map(function (i) { return data.labels[i] + " — similarity " + data.scores[i].toFixed(3); }),
       mode: "markers+text", type: "scatter", textposition: "top center",
-      marker: { size: 7, color: GRAY }, textfont: { size: 12, color: "#3D434C" },
+      marker: { size: 7, color: GRAY }, textfont: { size: 12, color: MUTED },
       hoverinfo: "text", name: "neighbors"
     },
     { // the word(s) searched for
@@ -67,7 +70,7 @@ function drawNeighborPlot(divId, data, color, xrange, yrange) {
     font: FONT, showlegend: false, hovermode: "closest",
     margin: { l: 40, r: 20, t: 10, b: 40 }, height: 420,
     xaxis: plainAxis("PC1", xrange), yaxis: plainAxis("PC2", yrange),
-    plot_bgcolor: "#FFFFFF", paper_bgcolor: "#FFFFFF"
+    plot_bgcolor: PAPER, paper_bgcolor: PAPER
   };
 
   Plotly.newPlot(divId, traces, layout, { responsive: true, displaylogo: false });
@@ -103,14 +106,14 @@ function drawPathPlot(divId, path, periodicals) {
     const prev = path.steps[i];
     return { x: step.x, y: step.y, ax: prev.x, ay: prev.y, xref: "x", yref: "y",
              axref: "x", ayref: "y", showarrow: true, arrowhead: 3, arrowsize: 1.2,
-             arrowwidth: 2, arrowcolor: "#4a5568", text: "" };
+             arrowwidth: 2, arrowcolor: "#5A5148", text: "" };
   });
 
   const layout = {
     font: FONT, showlegend: false, hovermode: "closest", annotations: arrows,
     margin: { l: 20, r: 20, t: 10, b: 20 }, height: 620,
     xaxis: { visible: false }, yaxis: { visible: false },
-    plot_bgcolor: "#FFFFFF", paper_bgcolor: "#FFFFFF"
+    plot_bgcolor: PAPER, paper_bgcolor: PAPER
   };
 
   Plotly.newPlot(divId, traces, layout, { responsive: true, displaylogo: false });
@@ -157,12 +160,12 @@ function drawAxisPlot(divId, data, periodicals, labels) {
   const layout = {
     font: FONT, showlegend: false, hovermode: "closest",
     margin: { l: 150, r: 30, t: 20, b: 50 }, height: 120 + 110 * present.length,
-    xaxis: { title: { text: poleTitle(labels, "score"), font: { size: 12, color: "#5B616B" } },
+    xaxis: { title: { text: poleTitle(labels, "score"), font: { size: 12, color: MUTED } },
              autorange: "reversed",
-             zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
+             zeroline: true, zerolinecolor: "#B9AE9C", gridcolor: GRID },
     yaxis: { type: "category", categoryorder: "array",
-             categoryarray: present.map(function (p) { return p.name; }).reverse(), gridcolor: "#EEF0F2" },
-    plot_bgcolor: "#FFFFFF", paper_bgcolor: "#FFFFFF"
+             categoryarray: present.map(function (p) { return p.name; }).reverse(), gridcolor: GRID },
+    plot_bgcolor: PAPER, paper_bgcolor: PAPER
   };
   Plotly.newPlot(divId, traces, layout, { responsive: true, displaylogo: false });
 
@@ -210,12 +213,12 @@ function drawNearPlots(data, periodicals, target, labels) {
     const layout = {
       font: FONT, showlegend: false, hovermode: "closest",
       margin: { l: 70, r: 30, t: 20, b: 55 }, height: 460,
-      xaxis: { title: { text: poleTitle(labels, "lean"), font: { size: 12, color: "#5B616B" } },
+      xaxis: { title: { text: poleTitle(labels, "lean"), font: { size: 12, color: MUTED } },
                autorange: "reversed",
-               zeroline: true, zerolinecolor: "#A9AFB8", gridcolor: "#EEF0F2" },
-      yaxis: { title: { text: "similarity to “" + target + "”", font: { size: 12, color: "#5B616B" } },
-               gridcolor: "#EEF0F2" },
-      plot_bgcolor: "#FFFFFF", paper_bgcolor: "#FFFFFF"
+               zeroline: true, zerolinecolor: "#B9AE9C", gridcolor: GRID },
+      yaxis: { title: { text: "similarity to “" + target + "”", font: { size: 12, color: MUTED } },
+               gridcolor: GRID },
+      plot_bgcolor: PAPER, paper_bgcolor: PAPER
     };
     const divId = "near-plot-" + p.key;
     Plotly.newPlot(divId, traces, layout, { responsive: true, displaylogo: false });

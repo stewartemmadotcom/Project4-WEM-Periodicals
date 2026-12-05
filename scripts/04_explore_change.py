@@ -47,7 +47,7 @@ OPEN_PLOTS = True
 
 ALIGNED_FOLDER = PROJECT_DIR / "models" / f"window-{WINDOW}" / "aligned"
 PLOT_FOLDER = PROJECT_DIR / "plots"
-COLORS = ["#2a6f97", "#c0392b", "#2f7d6b", "#8e44ad", "#d35400"]
+COLORS = ["#0072B2", "#B34700", "#00785A", "#CC79A7", "#E69F00"]   # colorblind-safe; the site uses the first three
 
 
 def cosine_distance(a, b):
