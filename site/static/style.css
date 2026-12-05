@@ -1,6 +1,6 @@
 /* Lesbian Feminist Periodicals: an archival / print look.
    Serif (Source Serif 4) for headings and reading text, a plain sans (Work Sans)
-   for forms, tables and lists, warm paper, thin rules and a wine accent. */
+   for forms, tables and lists, warm paper, thin rules and a deep purple accent. */
 
 :root {
   --ink: #2B2620;
@@ -9,9 +9,9 @@
   --line-soft: #E8E0D3;     /* rules inside lists and tables */
   --ground: #F6F1E7;        /* the paper */
   --card: #FFFDF8;
-  --accent: #7A2E3A;        /* wine */
-  --accent-dark: #5E2230;
-  --accent-soft: #F3E6E3;
+  --accent: #5B2C6F;        /* deep purple (aubergine) */
+  --accent-dark: #4A2560;
+  --accent-soft: #EEE6F1;
   --tint: #FBF3E2;          /* notices, the current paragraph */
   --tint-line: #E2CFA3;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
